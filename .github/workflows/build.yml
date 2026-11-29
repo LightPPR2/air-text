@@ -9,48 +9,48 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checagem do código pãe
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Fix AndroidManifest.xml
+      - name: Gerar Manifest Limpo
         run: |
-          mkdir -p app/src/main
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-              <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-              <application
-                  android:label="Air Text"
-                  android:theme="@android:style/Theme.Material.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
+          python3 -c '
+          import os
+          os.makedirs("app/src/main", exist_ok=True)
+          c = chr(58)
+          xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns{c}android="http://android.com">
+              <uses-permission android{c}name="android.permission.INTERNET" />
+              <uses-permission android{c}name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android{c}name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+              <application android{c}label="Air Text" android{c}theme="@android{c}style/Theme.Material.NoActionBar">
+                  <activity android{c}name=".MainActivity" android{c}exported="true">
                       <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
+                          <action android{c}name="android.intent.action.MAIN" />
+                          <category android{c}name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
               </application>
-          </manifest>
-          EOF
+          </manifest>"""
+          with open("app/src/main/AndroidManifest.xml", "w") as f:
+              f.write(xml)
+          '
 
-      - name: Setup do JDK 17
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup do Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
 
-      - name: Gerar o APK De DEGUB
+      - name: Build Debug APK
         run: gradle assembleDebug
 
-      - name: Subir o APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: AirText-APK
