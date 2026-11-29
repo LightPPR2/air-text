@@ -27,8 +27,8 @@ jobs:
           mkdir -p app/src/main/java/com/example/airtext
           mkdir -p app/src/main/res/values
 
-          # 1. settings.gradle
-          echo "cm9vdFByb2plY3QubmFtZSA9ICJhaXItdGV4dCIKaW5jbHVkZSAnOmFwcCcK" | base64 -d > settings.gradle
+          # 1. settings.gradle (com google() e mavenCentral() configurados)
+          echo "cGx1Z2luTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXMgewogICAgICAgIGdvb2dsZSgpCiAgICAgICAgbWF2ZW5DZW50cmFsKCkKICAgICAgICBncmFkbGVQbHVnaW5Qb3J0YWwoKQogICAgfQp9CmRlcGVuZGVuY3lSZXNvbHV0aW9uTWFuYWdlbWVudCB7CiAgICByZXBvc2l0b3JpZXNNb2RlLnNldChSZXBvc2l0b3JpZXNNb2RlLkZBSUxfT05fUFJPSkVDVF9SRVBPUykKICAgIHJlcG9zaXRvcmllcyB7CiAgICAgICAgZ29vZ2xlKCkKICAgICAgICBtYXZlbkNlbnRyYWwoKQogICAgfQp9CnJvb3RQcm9qZWN0Lm5hbWUgPSAiYWlyLXRleHQiCmluY2x1ZGUgJzphcHAnCg==" | base64 -d > settings.gradle
 
           # 2. build.gradle (root)
           echo "cGx1Z2lucyB7CiAgICBpZCAnY29tLmFuZHJvaWQuYXBwbGljYXRpb24nIHZlcnNpb24gJzguNy4zJyBhcHBseSBmYWxzZQogICAgaWQgJ29yZy5qZXRicmFpbnMua290bGluLmFuZHJvaWQnIHZlcnNpb24gJzEuOS4yNCcgYXBwbHkgZmFsc2UKfQo=" | base64 -d > build.gradle
