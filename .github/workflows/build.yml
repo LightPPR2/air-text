@@ -26,6 +26,8 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/example/airtext
           mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/layout
 
           cat > settings.gradle << 'EOT'
           pluginManagement {
@@ -56,6 +58,7 @@ jobs:
           cat > gradle.properties << 'EOT'
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
+          android.nonTransitiveRClass=true
           kotlin.code.style=official
           EOT
 
@@ -105,15 +108,19 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
               <application
                   android:allowBackup="true"
+                  android:icon="@drawable/ic_launcher"
                   android:label="Air Text"
                   android:supportsRtl="true"
-                  android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+                  android:theme="@style/Theme.AirText">
                   <activity
                       android:name=".MainActivity"
-                      android:exported="true">
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboard|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+                      android:windowSoftInputMode="adjustResize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -124,20 +131,631 @@ jobs:
           </manifest>
           EOT
 
+          cat > app/src/main/res/values/themes.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.AirText" parent="Theme.Material3.Dark.NoActionBar">
+                  <item name="colorPrimary">#00E5FF</item>
+                  <item name="colorOnPrimary">#00252B</item>
+                  <item name="android:windowBackground">#080B12</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>
+                  <item name="android:textColorHighlight">#5500E5FF</item>
+              </style>
+          </resources>
+          EOT
+
+          cat > app/src/main/res/drawable/ic_launcher.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#0F1722"
+                  android:pathData="M0,0h108v108h-108z" />
+              <path
+                  android:fillColor="#00E5FF"
+                  android:pathData="M34,32 H74 A8,8 0 0 1 82,40 V62 A8,8 0 0 1 74,70 H56 L44,82 V70 H34 A8,8 0 0 1 26,62 V40 A8,8 0 0 1 34,32 Z" />
+          </vector>
+          EOT
+
+          cat > app/src/main/res/drawable/ic_send.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#00252B"
+                  android:pathData="M2.01,21L23,12 2.01,3 2,10l15,2 -15,2z" />
+          </vector>
+          EOT
+
+          cat > app/src/main/res/drawable/bg_bubble_me.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#00E5FF" />
+              <corners
+                  android:topLeftRadius="18dp"
+                  android:topRightRadius="18dp"
+                  android:bottomLeftRadius="18dp"
+                  android:bottomRightRadius="4dp" />
+          </shape>
+          EOT
+
+          cat > app/src/main/res/drawable/bg_bubble_other.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#1A2333" />
+              <stroke android:width="1dp" android:color="#3300E5FF" />
+              <corners
+                  android:topLeftRadius="18dp"
+                  android:topRightRadius="18dp"
+                  android:bottomLeftRadius="4dp"
+                  android:bottomRightRadius="18dp" />
+          </shape>
+          EOT
+
+          cat > app/src/main/res/drawable/bg_input.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#111827" />
+              <stroke android:width="1dp" android:color="#3300E5FF" />
+              <corners android:radius="26dp" />
+          </shape>
+          EOT
+
+          cat > app/src/main/res/drawable/bg_chip.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#111827" />
+              <stroke android:width="1dp" android:color="#5500E5FF" />
+              <corners android:radius="20dp" />
+          </shape>
+          EOT
+
+          cat > app/src/main/res/drawable/bg_send.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="oval">
+              <solid android:color="#00E5FF" />
+          </shape>
+          EOT
+
+          cat > app/src/main/res/layout/activity_main.xml << 'EOT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#080B12"
+              android:orientation="vertical">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:paddingStart="20dp"
+                  android:paddingTop="16dp"
+                  android:paddingEnd="20dp"
+                  android:paddingBottom="8dp">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Air Text"
+                      android:textColor="#E8F1F8"
+                      android:textSize="26sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/status"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="2dp"
+                      android:text="Procurando…"
+                      android:textColor="#00E5FF"
+                      android:textSize="13sp" />
+              </LinearLayout>
+
+              <HorizontalScrollView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:scrollbars="none">
+
+                  <LinearLayout
+                      android:id="@+id/peers_container"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:orientation="horizontal"
+                      android:paddingStart="20dp"
+                      android:paddingTop="4dp"
+                      android:paddingEnd="12dp"
+                      android:paddingBottom="8dp" />
+              </HorizontalScrollView>
+
+              <ScrollView
+                  android:id="@+id/chat_scroll"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:clipToPadding="false"
+                  android:paddingStart="16dp"
+                  android:paddingTop="8dp"
+                  android:paddingEnd="16dp"
+                  android:paddingBottom="8dp"
+                  android:scrollbars="none">
+
+                  <LinearLayout
+                      android:id="@+id/chat_container"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical" />
+              </ScrollView>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:padding="12dp">
+
+                  <EditText
+                      android:id="@+id/input"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:background="@drawable/bg_input"
+                      android:hint="Digite para enviar a todos…"
+                      android:imeOptions="actionSend"
+                      android:inputType="textCapSentences"
+                      android:minHeight="52dp"
+                      android:paddingStart="20dp"
+                      android:paddingEnd="20dp"
+                      android:textColor="#E8F1F8"
+                      android:textColorHint="#8A9BB0"
+                      android:textSize="16sp" />
+
+                  <ImageButton
+                      android:id="@+id/send"
+                      android:layout_width="52dp"
+                      android:layout_height="52dp"
+                      android:layout_marginStart="10dp"
+                      android:background="@drawable/bg_send"
+                      android:contentDescription="Enviar"
+                      android:scaleType="center"
+                      android:src="@drawable/ic_send" />
+              </LinearLayout>
+          </LinearLayout>
+          EOT
+
           cat > app/src/main/java/com/example/airtext/MainActivity.kt << 'EOT'
           package com.example.airtext
 
+          import android.content.Context
+          import android.graphics.Typeface
+          import android.net.wifi.WifiManager
+          import android.os.Build
           import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.Gravity
+          import android.view.View
+          import android.view.ViewGroup
+          import android.view.inputmethod.EditorInfo
+          import android.widget.EditText
+          import android.widget.ImageButton
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
           import android.widget.TextView
           import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.view.ViewCompat
+          import androidx.core.view.WindowCompat
+          import androidx.core.view.WindowInsetsCompat
+          import java.io.ByteArrayOutputStream
+          import java.net.DatagramPacket
+          import java.net.DatagramSocket
+          import java.net.InetAddress
+          import java.net.InetSocketAddress
+          import java.net.NetworkInterface
+          import java.net.ServerSocket
+          import java.net.Socket
+          import java.net.SocketTimeoutException
+          import java.util.UUID
+          import java.util.concurrent.ConcurrentHashMap
+          import kotlin.concurrent.thread
 
           class MainActivity : AppCompatActivity() {
+
+              companion object {
+                  const val PORT_UDP = 50000
+                  const val PORT_TCP = 50001
+                  const val PEER_TIMEOUT_MS = 6000L
+              }
+
+              private class Peer(var name: String, var port: Int) {
+                  val ips = ConcurrentHashMap<String, Long>()
+              }
+
+              private val myName: String =
+                  (Build.MODEL ?: "Android").replace("\n", " ").replace(":", " ")
+              private val myId: String = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
+              private val peers = ConcurrentHashMap<String, Peer>()
+
+              @Volatile private var running = false
+              private var tcpServer: ServerSocket? = null
+              private var udpSocket: DatagramSocket? = null
+              private var tcpPort = 0
+              private var multicastLock: WifiManager.MulticastLock? = null
+              private var lastKey: String? = null
+
+              private val ui = Handler(Looper.getMainLooper())
+              private val refresher = object : Runnable {
+                  override fun run() {
+                      refreshPeers()
+                      ui.postDelayed(this, 1500)
+                  }
+              }
+
+              private lateinit var chatContainer: LinearLayout
+              private lateinit var chatScroll: ScrollView
+              private lateinit var peersContainer: LinearLayout
+              private lateinit var statusText: TextView
+              private lateinit var input: EditText
+
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  val tv = TextView(this)
-                  tv.text = "Air Text Ready"
-                  tv.textSize = 24f
-                  setContentView(tv)
+                  WindowCompat.setDecorFitsSystemWindows(window, false)
+                  setContentView(R.layout.activity_main)
+
+                  val root = findViewById<View>(R.id.root)
+                  ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+                      val bars = insets.getInsets(
+                          WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
+                      )
+                      v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                      insets
+                  }
+
+                  chatContainer = findViewById(R.id.chat_container)
+                  chatScroll = findViewById(R.id.chat_scroll)
+                  peersContainer = findViewById(R.id.peers_container)
+                  statusText = findViewById(R.id.status)
+                  input = findViewById(R.id.input)
+
+                  findViewById<ImageButton>(R.id.send).setOnClickListener { sendMessage() }
+                  input.setOnEditorActionListener { _, actionId, _ ->
+                      if (actionId == EditorInfo.IME_ACTION_SEND) {
+                          sendMessage()
+                          true
+                      } else {
+                          false
+                      }
+                  }
+
+                  addSystem("Procurando dispositivos na rede Wi-Fi…")
+                  startNetwork()
+                  ui.post(refresher)
+              }
+
+              override fun onDestroy() {
+                  running = false
+                  ui.removeCallbacks(refresher)
+                  try { tcpServer?.close() } catch (_: Exception) {}
+                  try { udpSocket?.close() } catch (_: Exception) {}
+                  try { multicastLock?.release() } catch (_: Exception) {}
+                  super.onDestroy()
+              }
+
+              // ---------------- interface ----------------
+
+              private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+              private fun addSystem(message: String) {
+                  val tv = TextView(this).apply {
+                      text = message
+                      textSize = 12f
+                      gravity = Gravity.CENTER
+                      setTextColor(0xFF8A9BB0.toInt())
+                  }
+                  val lp = LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.MATCH_PARENT,
+                      ViewGroup.LayoutParams.WRAP_CONTENT
+                  )
+                  lp.topMargin = dp(6)
+                  lp.bottomMargin = dp(6)
+                  chatContainer.addView(tv, lp)
+                  scrollToBottom()
+              }
+
+              private fun addBubble(who: String?, message: String, mine: Boolean) {
+                  val maxW = (resources.displayMetrics.widthPixels * 0.78f).toInt()
+
+                  val box = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setBackgroundResource(
+                          if (mine) R.drawable.bg_bubble_me else R.drawable.bg_bubble_other
+                      )
+                      setPadding(dp(14), dp(10), dp(14), dp(10))
+                  }
+
+                  if (!mine && who != null) {
+                      val nameView = TextView(this).apply {
+                          text = who
+                          textSize = 12f
+                          typeface = Typeface.DEFAULT_BOLD
+                          maxWidth = maxW
+                          setTextColor(0xFF00E5FF.toInt())
+                      }
+                      box.addView(nameView)
+                  }
+
+                  val msgView = TextView(this).apply {
+                      text = message
+                      textSize = 16f
+                      maxWidth = maxW
+                      setTextColor(if (mine) 0xFF00252B.toInt() else 0xFFE8F1F8.toInt())
+                      setTextIsSelectable(true)
+                  }
+                  box.addView(msgView)
+
+                  val lp = LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.WRAP_CONTENT,
+                      ViewGroup.LayoutParams.WRAP_CONTENT
+                  )
+                  lp.gravity = if (mine) Gravity.END else Gravity.START
+                  lp.topMargin = dp(4)
+                  lp.bottomMargin = dp(4)
+                  chatContainer.addView(box, lp)
+                  scrollToBottom()
+              }
+
+              private fun scrollToBottom() {
+                  chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+              }
+
+              private fun addChip(label: String, online: Boolean) {
+                  val chip = TextView(this).apply {
+                      text = label
+                      textSize = 13f
+                      setTextColor(if (online) 0xFF00E5FF.toInt() else 0xFF8A9BB0.toInt())
+                      setBackgroundResource(R.drawable.bg_chip)
+                      setPadding(dp(14), dp(8), dp(14), dp(8))
+                  }
+                  val lp = LinearLayout.LayoutParams(
+                      ViewGroup.LayoutParams.WRAP_CONTENT,
+                      ViewGroup.LayoutParams.WRAP_CONTENT
+                  )
+                  lp.marginEnd = dp(8)
+                  peersContainer.addView(chip, lp)
+              }
+
+              private fun refreshPeers() {
+                  val now = System.currentTimeMillis()
+                  val iter = peers.entries.iterator()
+                  while (iter.hasNext()) {
+                      val e = iter.next()
+                      val ipIter = e.value.ips.entries.iterator()
+                      while (ipIter.hasNext()) {
+                          if (now - ipIter.next().value > PEER_TIMEOUT_MS) ipIter.remove()
+                      }
+                      if (e.value.ips.isEmpty()) iter.remove()
+                  }
+
+                  val names = peers.values.map { it.name }.sorted()
+                  statusText.text =
+                      if (names.isEmpty()) "Procurando…" else "● ${names.size} online"
+
+                  val key = names.joinToString("|")
+                  if (key == lastKey) return
+                  lastKey = key
+
+                  peersContainer.removeAllViews()
+                  if (names.isEmpty()) {
+                      addChip("Nenhum dispositivo por perto", false)
+                  } else {
+                      for (n in names) addChip("● $n", true)
+                  }
+              }
+
+              // ---------------- rede ----------------
+
+              private fun startNetwork() {
+                  running = true
+
+                  try {
+                      val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                      val lock = wifi?.createMulticastLock("airtext")
+                      lock?.setReferenceCounted(false)
+                      lock?.acquire()
+                      multicastLock = lock
+                  } catch (_: Exception) {}
+
+                  openTcp()
+
+                  // Beacon de descoberta
+                  thread(isDaemon = true) {
+                      try {
+                          DatagramSocket().use { sock ->
+                              sock.broadcast = true
+                              val data = "LANDROP:$myName:$myId:$tcpPort".toByteArray(Charsets.UTF_8)
+                              while (running) {
+                                  for (addr in broadcastTargets()) {
+                                      try {
+                                          sock.send(DatagramPacket(data, data.size, addr, PORT_UDP))
+                                      } catch (_: Exception) {}
+                                  }
+                                  Thread.sleep(2000)
+                              }
+                          }
+                      } catch (_: Exception) {}
+                  }
+
+                  // Escuta de beacons
+                  thread(isDaemon = true) {
+                      try {
+                          val s = DatagramSocket(null)
+                          s.reuseAddress = true
+                          s.bind(InetSocketAddress(PORT_UDP))
+                          udpSocket = s
+                          val buf = ByteArray(1024)
+                          while (running) {
+                              val pkt = DatagramPacket(buf, buf.size)
+                              s.receive(pkt)
+                              handleBeacon(
+                                  String(pkt.data, 0, pkt.length, Charsets.UTF_8),
+                                  pkt.address?.hostAddress
+                              )
+                          }
+                      } catch (e: Exception) {
+                          if (running) {
+                              runOnUiThread { addSystem("Erro na descoberta (UDP): ${e.message}") }
+                          }
+                      }
+                  }
+
+                  // Servidor TCP (receber mensagens)
+                  thread(isDaemon = true) {
+                      val server = tcpServer
+                      if (server == null) {
+                          runOnUiThread { addSystem("Não foi possível abrir porta para receber.") }
+                          return@thread
+                      }
+                      while (running) {
+                          try {
+                              val c = server.accept()
+                              thread(isDaemon = true) { handleClient(c) }
+                          } catch (_: Exception) {
+                              if (!running || server.isClosed) break
+                          }
+                      }
+                  }
+              }
+
+              private fun openTcp() {
+                  for (p in intArrayOf(PORT_TCP, 0)) {
+                      try {
+                          val s = ServerSocket(p)
+                          tcpServer = s
+                          tcpPort = s.localPort
+                          return
+                      } catch (_: Exception) {}
+                  }
+              }
+
+              private fun broadcastTargets(): List<InetAddress> {
+                  val out = LinkedHashSet<InetAddress>()
+                  try {
+                      out.add(InetAddress.getByName("255.255.255.255"))
+                  } catch (_: Exception) {}
+                  try {
+                      val ifs = NetworkInterface.getNetworkInterfaces()
+                      while (ifs != null && ifs.hasMoreElements()) {
+                          val ni = ifs.nextElement()
+                          if (!ni.isUp || ni.isLoopback) continue
+                          for (ia in ni.interfaceAddresses) {
+                              val b = ia.broadcast
+                              if (b != null) out.add(b)
+                          }
+                      }
+                  } catch (_: Exception) {}
+                  return out.toList()
+              }
+
+              private fun handleBeacon(msg: String, ip: String?) {
+                  if (ip == null || !msg.startsWith("LANDROP:")) return
+                  val parts = msg.removePrefix("LANDROP:").split(":")
+                  if (parts.size < 3) return
+                  val port = parts.last().trim().toIntOrNull() ?: return
+                  val id = parts[parts.size - 2]
+                  if (id == myId) return
+                  val name = parts.dropLast(2).joinToString(":")
+
+                  val peer = peers.getOrPut(id) { Peer(name, port) }
+                  peer.name = name
+                  peer.port = port
+                  peer.ips[ip] = System.currentTimeMillis()
+              }
+
+              private fun handleClient(c: Socket) {
+                  try {
+                      c.use { s ->
+                          s.soTimeout = 5000
+                          val out = ByteArrayOutputStream()
+                          val buf = ByteArray(4096)
+                          val stream = s.getInputStream()
+                          try {
+                              while (out.size() < 1_000_000) {
+                                  val n = stream.read(buf)
+                                  if (n < 0) break
+                                  out.write(buf, 0, n)
+                              }
+                          } catch (_: SocketTimeoutException) {}
+
+                          val raw = out.toString("UTF-8")
+                          val idx = raw.indexOf('\n')
+                          val name: String
+                          val text: String
+                          if (idx >= 0) {
+                              name = raw.substring(0, idx)
+                              text = raw.substring(idx + 1)
+                          } else {
+                              name = s.inetAddress?.hostAddress ?: "?"
+                              text = raw
+                          }
+                          if (text.isNotEmpty()) {
+                              runOnUiThread { addBubble(name, text, false) }
+                          }
+                      }
+                  } catch (_: Exception) {}
+              }
+
+              private fun sendMessage() {
+                  val text = input.text.toString().trim()
+                  if (text.isEmpty()) return
+
+                  val targets = peers.values.map { p ->
+                      Triple(
+                          p.name,
+                          p.ips.entries.sortedByDescending { it.value }.map { it.key },
+                          p.port
+                      )
+                  }
+
+                  if (targets.isEmpty()) {
+                      addSystem("Nenhum dispositivo online. Mensagem não enviada.")
+                      return
+                  }
+
+                  input.setText("")
+                  addBubble(null, text, true)
+
+                  for (t in targets) {
+                      thread(isDaemon = true) { sendTo(t.first, t.second, t.third, text) }
+                  }
+              }
+
+              private fun sendTo(name: String, ips: List<String>, port: Int, text: String) {
+                  val payload = "$myName\n$text".toByteArray(Charsets.UTF_8)
+                  for (ip in ips) {
+                      try {
+                          Socket().use { s ->
+                              s.connect(InetSocketAddress(ip, port), 3000)
+                              val os = s.getOutputStream()
+                              os.write(payload)
+                              os.flush()
+                          }
+                          return
+                      } catch (_: Exception) {}
+                  }
+                  runOnUiThread { addSystem("Falha ao enviar para $name.") }
               }
           }
           EOT
